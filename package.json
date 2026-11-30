@@ -5,13 +5,13 @@
   "mcpName": "io.github.Cognis-AI-Pte-Ltd/openlux-mcp",
   "license": "MIT",
   "author": "Cognis AI Pte. Ltd.",
-  "homepage": "https://github.com/Cognis-AI-Pte-Ltd/openlux-clix#readme",
+  "homepage": "https://github.com/Cognis-AI-Pte-Ltd/openlux-mcp#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Cognis-AI-Pte-Ltd/openlux-clix.git"
+    "url": "git+https://github.com/Cognis-AI-Pte-Ltd/openlux-mcp.git"
   },
   "bugs": {
-    "url": "https://github.com/Cognis-AI-Pte-Ltd/openlux-clix/issues"
+    "url": "https://github.com/Cognis-AI-Pte-Ltd/openlux-mcp/issues"
   },
   "keywords": [
     "mcp",
