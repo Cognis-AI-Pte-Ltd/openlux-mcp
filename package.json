@@ -1,7 +1,7 @@
 {
   "name": "openlux-mcp",
   "version": "0.1.0",
-  "description": "MCP server for OpenLux: browse models and prices, check your balance, and call models with your own API key from Claude Code, Cursor, Cline and other MCP clients.",
+  "description": "MCP server for OpenLux: browse models and prices, estimate costs, set up Claude Code, Codex or Cline to use OpenLux, check your balance and usage, and call models with your own API key.",
   "mcpName": "io.github.Cognis-AI-Pte-Ltd/openlux-mcp",
   "license": "MIT",
   "author": "Cognis AI Pte. Ltd.",
@@ -23,7 +23,8 @@
     "llm-pricing",
     "claude-code",
     "cursor",
-    "cline"
+    "cline",
+    "codex"
   ],
   "type": "module",
   "bin": {

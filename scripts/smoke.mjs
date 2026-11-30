@@ -2,7 +2,7 @@
 // End-to-end smoke test against the real OpenLux API through a real MCP client over stdio.
 //
 //   npm run build && node scripts/smoke.mjs                 # catalog tools only, no key needed
-//   OPENLUX_API_KEY=sk-... node scripts/smoke.mjs           # + list_my_models, get_balance
+//   OPENLUX_API_KEY=sk-... node scripts/smoke.mjs           # + list_my_models, get_balance, get_usage
 //   OPENLUX_API_KEY=sk-... node scripts/smoke.mjs --chat claude-haiku-5-5   # + one short chat call (costs a little)
 //
 // The key is passed to the server through the environment only and is never printed.
@@ -43,7 +43,7 @@ await client.connect(transport);
 check('initialize', client.getServerVersion()?.name === 'openlux-mcp', `version ${client.getServerVersion()?.version}`);
 
 const { tools } = await client.listTools();
-check('tools/list has 6 tools', tools.length === 6, tools.map((t) => t.name).join(', '));
+check('tools/list has 8 tools', tools.length === 8, tools.map((t) => t.name).join(', '));
 
 const call = (name, a = {}) => client.callTool({ name, arguments: a });
 
@@ -68,6 +68,21 @@ const sp = special.structuredContent?.models?.[0];
 if (sp) {
   const d = await call('get_model_pricing', { model: sp.model });
   check(`special billing ${sp.model} shows no number`, !/\$\d/.test(text(d)) && /Model page:/.test(text(d)));
+}
+
+const est = await call('estimate_cost', { models: ['claude-sonnet-5', 'gpt-5.5', 'deepseek-v4-pro'], input_tokens: 100000, output_tokens: 10000 });
+const estN = est.structuredContent?.estimates?.filter((e) => typeof e.costUsd === 'number').length ?? 0;
+check('estimate_cost 3 models', !est.isError && estN > 0, est.isError ? text(est) : `${estN} priced, cheapest ${est.structuredContent?.estimates?.[0]?.model}`);
+
+for (const tool of ['claude-code', 'codex', 'cline', 'openai-compatible', 'anthropic-compatible']) {
+  const g = await call('get_setup_guide', { tool });
+  const gt = text(g);
+  const leaked = hasKey && gt.includes(process.env.OPENLUX_API_KEY.trim());
+  check(
+    `get_setup_guide ${tool}`,
+    !g.isError && gt.includes('sk-your-openlux-key') && !leaked,
+    g.isError ? gt : `${g.structuredContent?.compatibleModels?.length} compatible, model ${g.structuredContent?.model ?? '-'}`,
+  );
 }
 
 // Key tools

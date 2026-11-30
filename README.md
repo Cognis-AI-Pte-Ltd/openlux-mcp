@@ -15,6 +15,8 @@ Ask your coding assistant things like:
 - "How much is left on my OpenLux key?"
 - "What did my OpenLux key spend in the last 24 hours, by model?"
 - "Ask deepseek-v4-pro on OpenLux to review this function."
+- "What would 2,000 requests of 30k input / 2k output tokens cost on claude-sonnet-5 vs gpt-5.5?"
+- "Set up Codex to use gpt-5.5 through OpenLux."
 
 Works with Claude Code, Cursor, Cline, Claude Desktop, Windsurf, VS Code and any other MCP client that supports stdio servers.
 
@@ -24,12 +26,14 @@ Works with Claude Code, Cursor, Cline, Claude Desktop, Windsurf, VS Code and any
 | --- | --- | --- |
 | `list_models` | List models on sale with prices. Filter by vendor, type (`chat`, `image`, `audio_video`, `embedding`, `rerank`), keyword or billing type. | Not needed |
 | `get_model_pricing` | Input, output and cache prices of one model, the price range across routes, supported API formats and a link to the model page. | Not needed |
+| `estimate_cost` | What a workload costs on up to 10 models, cheapest first: give token counts and the number of requests, get the cost at the lowest-priced route and the most it can cost. | Not needed |
+| `get_setup_guide` | How to use OpenLux as the model provider in Claude Code, Codex CLI, Cline, or any OpenAI- or Anthropic-compatible tool or SDK: config file contents, where they go, and which models work there. Contains a key placeholder, never your key. | Not needed |
 | `list_my_models` | Models your API key is allowed to call. | Needed |
 | `chat` | Send a prompt or a conversation to any model and get the reply (non-streaming). Billed to your key. | Needed |
 | `get_balance` | Used and remaining amount of your API key in USD, and its expiry. | Needed |
 | `get_usage` | Recent requests made with your API key: totals and cost per model, plus the latest requests with time, model, tokens, cost, duration and request ID. | Needed |
 
-The catalog tools work without a key, so you can browse prices before signing up.
+The catalog, cost and setup tools work without a key, so you can compare prices before signing up.
 
 ## Install
 
@@ -108,7 +112,7 @@ If your client cannot start `npx` directly on Windows, use `cmd`:
 - Your API key is read only from the `OPENLUX_API_KEY` environment variable. It is never a tool argument, so it does not end up in the model's context, and it is masked in error messages.
 - The key is sent only to `OPENLUX_BASE_URL`, over HTTPS. Most calls send it as an `Authorization: Bearer` header. `get_usage` has to send it as the `key` query parameter, because that is the only form the usage log endpoint accepts. It is never written to the server's output or error messages.
 - `get_usage` returns only time, model, status, token counts, cost, duration, streaming flag and request ID. Other fields in the log are dropped.
-- `list_models` and `get_model_pricing` call only the public pricing endpoint and never send your key.
+- `list_models`, `get_model_pricing`, `estimate_cost` and `get_setup_guide` call only the public pricing endpoint and never send your key. `get_setup_guide` returns the placeholder `sk-your-openlux-key`, never the key the server runs with.
 - `chat` spends your balance. MCP clients ask for your approval before running tools unless you turn that off.
 
 ## Development
@@ -125,7 +129,7 @@ To check a build end to end against the live API through a real MCP client:
 
 ```bash
 npm run build
-npm run smoke                                            # catalog tools, no key
+npm run smoke                                            # catalog, cost and setup tools, no key
 OPENLUX_API_KEY=sk-... npm run smoke                     # + list_my_models, get_balance, get_usage
 OPENLUX_API_KEY=sk-... npm run smoke -- --chat <model>   # + one short chat call (billed)
 ```

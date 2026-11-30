@@ -25,13 +25,15 @@ function expectNoRouteNames(r: CallToolResult) {
 }
 
 describe('MCP server', () => {
-  it('registers the six tools with read-only hints', async () => {
+  it('registers the eight tools with read-only hints', async () => {
     const { client } = await connect({});
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       'chat',
+      'estimate_cost',
       'get_balance',
       'get_model_pricing',
+      'get_setup_guide',
       'get_usage',
       'list_models',
       'list_my_models',
@@ -39,6 +41,8 @@ describe('MCP server', () => {
     const hint = (n: string) => tools.find((t) => t.name === n)?.annotations?.readOnlyHint;
     expect(hint('list_models')).toBe(true);
     expect(hint('get_balance')).toBe(true);
+    expect(hint('estimate_cost')).toBe(true);
+    expect(hint('get_setup_guide')).toBe(true);
     expect(hint('chat')).toBe(false);
   });
 
@@ -277,5 +281,114 @@ describe('MCP server', () => {
       expect(text(r)).toContain('Could not reach https://api.example.test');
       expect(JSON.stringify(r)).not.toContain(bareKey);
     });
+  });
+});
+
+describe('estimate_cost', () => {
+  it('compares models cheapest first, with cache and route range', async () => {
+    const { call, calls } = await connect({});
+    const r = await call('estimate_cost', {
+      models: ['demo-chat-pro', 'demo-chat', 'kling-demo-video', 'demo-image-1', 'demo-chat-ultra'],
+      input_tokens: 1_000_000,
+      cached_input_tokens: 200_000,
+      output_tokens: 100_000,
+      requests: 2,
+    });
+    expect(r.isError).toBeFalsy();
+    const t = text(r);
+    // demo-chat: (800k × 1.50 + 200k × 0.15 + 100k × 6.00) / 1M × 2 = 3.66; top route is 4× the lowest.
+    expect(t).toContain('- demo-chat: $3.66 (up to $14.64 on pricier routes)');
+    // demo-chat-pro has no cache price, so cached input is charged as input: (1M × 2.50 + 100k × 12.50) / 1M × 2.
+    expect(t).toContain('- demo-chat-pro: $7.50 (up to $60.00 on pricier routes)');
+    expect(t).toContain('- demo-image-1: from $0.04');
+    expect(t).toContain('- kling-demo-video: special billing');
+    expect(t).toContain('- demo-chat-ultra: not sold on OpenLux (did you mean demo-chat');
+    const order = (r.structuredContent as { estimates: { model: string }[] }).estimates.map((e) => e.model);
+    expect(order).toEqual(['demo-image-1', 'demo-chat', 'demo-chat-pro', 'kling-demo-video']);
+    expectNoRouteNames(r);
+    expect(calls.every((c) => !c.headers.authorization)).toBe(true);
+  });
+
+  it('caps cached tokens at the input count', async () => {
+    const { call } = await connect({});
+    const r = await call('estimate_cost', { models: ['demo-chat'], input_tokens: 1000, cached_input_tokens: 5000 });
+    const s = r.structuredContent as { usage: { cachedInputTokens: number }; estimates: { costUsd: number }[] };
+    expect(s.usage.cachedInputTokens).toBe(1000);
+    expect(s.estimates[0]?.costUsd).toBeCloseTo(0.00015, 10);
+  });
+});
+
+describe('get_setup_guide', () => {
+  const noSecrets = (r: CallToolResult) => {
+    const all = JSON.stringify(r);
+    expect(all).not.toContain(TEST_KEY);
+    expectNoRouteNames(r);
+  };
+
+  it('claude-code: settings.json with the base URL and a key placeholder only', async () => {
+    const { call, calls } = await connect({});
+    const r = await call('get_setup_guide', { tool: 'claude-code' });
+    expect(r.isError).toBeFalsy();
+    const t = text(r);
+    expect(t).toContain('"ANTHROPIC_BASE_URL": "https://api.example.test"');
+    expect(t).toContain('"ANTHROPIC_AUTH_TOKEN": "sk-your-openlux-key"');
+    expect(t).toContain('Remove ANTHROPIC_API_KEY');
+    expect(t).toContain('only accepts Claude model names');
+    noSecrets(r);
+    expect(calls.every((c) => !c.headers.authorization)).toBe(true);
+  });
+
+  it('claude-code refuses a non-Claude model and says where it works', async () => {
+    const { call } = await connect({});
+    const r = await call('get_setup_guide', { tool: 'claude-code', model: 'demo-chat' });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toContain('Claude Code only accepts Claude model names');
+    expect(text(r)).toContain('It works with: cline, openai-compatible, anthropic-compatible');
+  });
+
+  it('codex: picks a Responses-capable model and writes config.toml and auth.json', async () => {
+    const { call } = await connect({});
+    const r = await call('get_setup_guide', { tool: 'codex' });
+    const t = text(r);
+    expect(t).toContain('model = "demo-chat-pro"');
+    expect(t).toContain('base_url = "https://api.example.test/v1"');
+    expect(t).toContain('wire_api = "responses"');
+    expect(t).toContain('"OPENAI_API_KEY": "sk-your-openlux-key"');
+    expect((r.structuredContent as { compatibleModels: string[] }).compatibleModels).toEqual(['demo-chat-pro']);
+    noSecrets(r);
+  });
+
+  it('codex refuses a model without the Responses API', async () => {
+    const { call } = await connect({});
+    const r = await call('get_setup_guide', { tool: 'codex', model: 'demo-chat' });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toContain('needs the openai-response API format; demo-chat supports openai, anthropic');
+  });
+
+  it('cline and SDK guides use the right base URL', async () => {
+    const { call } = await connect({});
+    const cline = text(await call('get_setup_guide', { tool: 'cline', model: 'DEMO-CHAT' }));
+    expect(cline).toContain('Base URL: https://api.example.test/v1');
+    expect(cline).toContain('Model ID: demo-chat');
+    const oa = text(await call('get_setup_guide', { tool: 'openai-compatible', model: 'demo-chat' }));
+    expect(oa).toContain('OpenAI(base_url="https://api.example.test/v1", api_key="sk-your-openlux-key")');
+    const an = await call('get_setup_guide', { tool: 'anthropic-compatible', model: 'demo-chat' });
+    expect(text(an)).toContain('anthropic.Anthropic(base_url="https://api.example.test", api_key="sk-your-openlux-key")');
+    noSecrets(an);
+  });
+
+  it('unknown model gets suggestions', async () => {
+    const { call } = await connect({});
+    const r = await call('get_setup_guide', { tool: 'cline', model: 'demo-chat-ultra' });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toContain('Did you mean: demo-chat');
+  });
+
+  it('still returns the guide when the catalog is down', async () => {
+    const { call } = await connect({ 'GET /api/pricing_new': () => json(500, { message: 'down' }) });
+    const r = await call('get_setup_guide', { tool: 'codex', model: 'demo-chat' });
+    expect(r.isError).toBeFalsy();
+    expect(text(r)).toContain('model = "demo-chat"');
+    expect(text(r)).toContain('Could not load the model catalog');
   });
 });

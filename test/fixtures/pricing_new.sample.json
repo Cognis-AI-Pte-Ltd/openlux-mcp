@@ -22,7 +22,7 @@
       "model_ratio": 5,
       "completion_ratio": 5,
       "enable_groups": ["route-b", "route-c"],
-      "supported_endpoint_types": ["openai"],
+      "supported_endpoint_types": ["openai", "openai-response"],
       "vendor_id": 1,
       "model_type": "对话"
     },
