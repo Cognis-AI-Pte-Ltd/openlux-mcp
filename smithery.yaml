@@ -6,7 +6,7 @@ startCommand:
     properties:
       apiKey:
         type: string
-        description: Your OpenLux API key. Needed for chat, get_balance and list_my_models; catalog tools work without it.
+        description: Your OpenLux API key. Needed for chat, get_balance, get_usage and list_my_models; catalog tools work without it.
       baseUrl:
         type: string
         description: API address (default https://api.openlux.ai)

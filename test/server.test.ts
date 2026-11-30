@@ -25,13 +25,14 @@ function expectNoRouteNames(r: CallToolResult) {
 }
 
 describe('MCP server', () => {
-  it('registers the five tools with read-only hints', async () => {
+  it('registers the six tools with read-only hints', async () => {
     const { client } = await connect({});
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       'chat',
       'get_balance',
       'get_model_pricing',
+      'get_usage',
       'list_models',
       'list_my_models',
     ]);
@@ -83,7 +84,7 @@ describe('MCP server', () => {
 
   it('key tools explain how to set the key when it is missing', async () => {
     const { call, calls } = await connect({}, testConfig({ apiKey: undefined }));
-    for (const name of ['list_my_models', 'get_balance']) {
+    for (const name of ['list_my_models', 'get_balance', 'get_usage']) {
       const r = await call(name);
       expect(r.isError).toBe(true);
       expect(text(r)).toContain('OPENLUX_API_KEY');
@@ -155,5 +156,126 @@ describe('MCP server', () => {
       'GET /v1/models': () => json(200, { data: [{ id: 'demo-chat-pro' }, { id: 'demo-chat' }] }),
     });
     expect(text(await call('list_my_models'))).toContain('Your API key can call 2 model(s):\n\n- demo-chat\n- demo-chat-pro');
+  });
+
+  describe('get_usage', () => {
+    const now = Math.floor(Date.now() / 1000);
+    // Raw log rows carry internal fields; none of them may reach the tool output.
+    const SECRET_FIELDS = {
+      username: 'alice-account',
+      token_name: 'laptop-key-name',
+      group: 'route-secret-group',
+      group_id: 77,
+      ip: '203.0.113.9',
+      channel: 0,
+      channel_name: 'secret-channel',
+      content: 'internal note',
+    };
+    const row = (over: Record<string, unknown>) => ({
+      ...SECRET_FIELDS,
+      id: 1,
+      user_id: 42,
+      created_at: now - 60,
+      type: 2,
+      model_name: 'demo-chat',
+      quota: 500_000,
+      prompt_tokens: 1000,
+      completion_tokens: 200,
+      use_time: 3,
+      is_stream: true,
+      other: JSON.stringify({ request_id: 'req-abc123', cache_tokens: 400, group_ratio: 1.5, routing_snapshot: 'secret-route' }),
+      ...over,
+    });
+    const page = (items: unknown[], total = items.length) =>
+      json(200, { success: true, data: { page: 1, page_size: 200, total, items, token_group: 'route-secret-group' } });
+
+    it('sums by model, lists recent requests and drops internal fields', async () => {
+      const { call, calls } = await connect({
+        'GET /api/log/token': () =>
+          page([
+            row({}),
+            row({ created_at: now - 120, model_name: 'demo-chat-pro', quota: 1_000_000, is_stream: false, other: '' }),
+            row({ created_at: now - 180, type: 5, quota: 0, prompt_tokens: 0, completion_tokens: 0 }),
+            row({ created_at: now - 240, type: 6, quota: 250_000 }),
+            row({ created_at: now - 300, type: 3, quota: 99_000_000 }),
+          ]),
+      });
+      const r = await call('get_usage', { hours: 2 });
+      expect(r.isError).toBeFalsy();
+      const t = text(r);
+      expect(t).toContain('2 billed request(s), 1 failed; 3,000 input / 600 output tokens; cost $2.50');
+      expect(t).toContain('- demo-chat-pro: 1 request(s), 1,000 in / 200 out, $2.00');
+      expect(t).toContain('demo-chat | in 1,000 (cached 400) / out 200 | $1.00 | 3s stream | id req-abc123');
+      expect(t).toContain('FAILED');
+      expect(t).toContain('REFUND');
+      expect(t).toContain('Full logs: https://www.example.test/console/log');
+      const all = JSON.stringify(r);
+      for (const v of [...Object.values(SECRET_FIELDS).filter((v) => typeof v === 'string'), 'secret-route', 'token_group', 'group_ratio']) {
+        expect(all).not.toContain(v);
+      }
+      expectNoRouteNames(r);
+
+      const sent = new URL(calls.find((c) => c.url.includes('/api/log/token'))!.url);
+      expect(sent.searchParams.get('key')).toBe(TEST_KEY);
+      expect(Number(sent.searchParams.get('end_timestamp')) - Number(sent.searchParams.get('start_timestamp'))).toBe(7200);
+      expect(calls.find((c) => c.url.includes('/api/log/token'))!.headers.authorization).toBeUndefined();
+    });
+
+    it('filters by model and can return totals only', async () => {
+      const { call } = await connect({
+        'GET /api/log/token': () => page([row({}), row({ model_name: 'demo-chat-pro', quota: 1_000_000 })]),
+      });
+      const r = await call('get_usage', { model: 'DEMO-CHAT', limit: 0 });
+      const t = text(r);
+      expect(t).toContain('model DEMO-CHAT');
+      expect(t).toContain('cost $1.00');
+      expect(t).not.toContain('Latest');
+      expect((r.structuredContent as { requests: unknown[] }).requests).toEqual([]);
+    });
+
+    it('pages through results and says when totals are partial', async () => {
+      const full = Array.from({ length: 200 }, () => row({}));
+      const { call, calls } = await connect({
+        'GET /api/log/token': (c) => {
+          const p = Number(new URL(c.url).searchParams.get('page'));
+          return page(p <= 5 ? full : [], 1500);
+        },
+      });
+      const r = await call('get_usage', { limit: 1 });
+      expect(calls.filter((c) => c.url.includes('/api/log/token'))).toHaveLength(5);
+      expect(text(r)).toContain('Totals cover the latest 1000 of 1500 log records');
+      expect((r.structuredContent as { partial: boolean }).partial).toBe(true);
+    });
+
+    it('reports no requests', async () => {
+      const { call } = await connect({ 'GET /api/log/token': () => page([]) });
+      expect(text(await call('get_usage'))).toContain('No requests with this API key in the last 24 hour(s).');
+    });
+
+    it('maps an unknown key to a clear error without echoing it', async () => {
+      const { call } = await connect({
+        'GET /api/log/token': () => json(200, { success: false, message: 'record not found' }),
+      });
+      const r = await call('get_usage');
+      expect(r.isError).toBe(true);
+      expect(text(r)).toContain('The API key is invalid');
+      expect(JSON.stringify(r)).not.toContain(TEST_KEY);
+    });
+
+    it('masks the key in network errors even without the sk- prefix', async () => {
+      const bareKey = 'plainkeywithoutprefix123';
+      const { call } = await connect(
+        {
+          'GET /api/log/token': (req) => {
+            throw new Error(`socket hang up for ${req.url}`);
+          },
+        },
+        testConfig({ apiKey: bareKey }),
+      );
+      const r = await call('get_usage');
+      expect(r.isError).toBe(true);
+      expect(text(r)).toContain('Could not reach https://api.example.test');
+      expect(JSON.stringify(r)).not.toContain(bareKey);
+    });
   });
 });

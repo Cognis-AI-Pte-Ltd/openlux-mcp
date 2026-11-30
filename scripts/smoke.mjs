@@ -43,7 +43,7 @@ await client.connect(transport);
 check('initialize', client.getServerVersion()?.name === 'openlux-mcp', `version ${client.getServerVersion()?.version}`);
 
 const { tools } = await client.listTools();
-check('tools/list has 5 tools', tools.length === 5, tools.map((t) => t.name).join(', '));
+check('tools/list has 6 tools', tools.length === 6, tools.map((t) => t.name).join(', '));
 
 const call = (name, a = {}) => client.callTool({ name, arguments: a });
 
@@ -72,7 +72,7 @@ if (sp) {
 
 // Key tools
 if (!hasKey) {
-  for (const name of ['list_my_models', 'get_balance']) {
+  for (const name of ['list_my_models', 'get_balance', 'get_usage']) {
     const r = await call(name);
     check(`${name} without key → setup hint`, r.isError === true && /OPENLUX_API_KEY/.test(text(r)));
   }
@@ -84,6 +84,13 @@ if (!hasKey) {
     'get_balance',
     !bal.isError,
     bal.isError ? text(bal) : `used $${bal.structuredContent?.usedUsd?.toFixed(4)}, unlimited=${bal.structuredContent?.unlimited}`,
+  );
+  const usage = await call('get_usage', { hours: 72, limit: 3 });
+  const ut = text(usage);
+  check(
+    'get_usage',
+    !usage.isError && !/token_group|"group"|channel|"ip"|routing/i.test(JSON.stringify(usage)),
+    usage.isError ? ut : `${usage.structuredContent?.totals?.requests} billed, ${usage.structuredContent?.byModel?.length} model(s)`,
   );
   if (chatModel) {
     const t0 = Date.now();

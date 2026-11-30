@@ -13,6 +13,7 @@ Ask your coding assistant things like:
 - "Which Claude models does OpenLux have, and what do they cost per million tokens?"
 - "Compare the input and cache prices of gpt-5.5 and gemini-3.5-flash on OpenLux."
 - "How much is left on my OpenLux key?"
+- "What did my OpenLux key spend in the last 24 hours, by model?"
 - "Ask deepseek-v4-pro on OpenLux to review this function."
 
 Works with Claude Code, Cursor, Cline, Claude Desktop, Windsurf, VS Code and any other MCP client that supports stdio servers.
@@ -26,12 +27,13 @@ Works with Claude Code, Cursor, Cline, Claude Desktop, Windsurf, VS Code and any
 | `list_my_models` | Models your API key is allowed to call. | Needed |
 | `chat` | Send a prompt or a conversation to any model and get the reply (non-streaming). Billed to your key. | Needed |
 | `get_balance` | Used and remaining amount of your API key in USD, and its expiry. | Needed |
+| `get_usage` | Recent requests made with your API key: totals and cost per model, plus the latest requests with time, model, tokens, cost, duration and request ID. | Needed |
 
 The catalog tools work without a key, so you can browse prices before signing up.
 
 ## Install
 
-You need Node.js 20 or newer. Create an API key at [openlux.ai/console/token](https://www.openlux.ai/console/token) if you want to use `chat`, `get_balance` or `list_my_models`.
+You need Node.js 20 or newer. Create an API key at [openlux.ai/console/token](https://www.openlux.ai/console/token) if you want to use `chat`, `get_balance`, `get_usage` or `list_my_models`.
 
 ### Claude Code
 
@@ -87,7 +89,7 @@ If your client cannot start `npx` directly on Windows, use `cmd`:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `OPENLUX_API_KEY` | — | Your OpenLux API key. Only needed for `chat`, `get_balance` and `list_my_models`. |
+| `OPENLUX_API_KEY` | — | Your OpenLux API key. Only needed for `chat`, `get_balance`, `get_usage` and `list_my_models`. |
 | `OPENLUX_BASE_URL` | `https://api.openlux.ai` | API address. Must be `https://` (plain `http://` is only accepted for localhost). |
 | `OPENLUX_SITE_URL` | `https://www.openlux.ai` | Website address used in links. |
 | `OPENLUX_TIMEOUT_MS` | `30000` | Timeout for catalog and account requests. |
@@ -104,7 +106,8 @@ If your client cannot start `npx` directly on Windows, use `cmd`:
 ## Security
 
 - Your API key is read only from the `OPENLUX_API_KEY` environment variable. It is never a tool argument, so it does not end up in the model's context, and it is masked in error messages.
-- The key is sent only to `OPENLUX_BASE_URL`, as an `Authorization: Bearer` header, over HTTPS.
+- The key is sent only to `OPENLUX_BASE_URL`, over HTTPS. Most calls send it as an `Authorization: Bearer` header. `get_usage` has to send it as the `key` query parameter, because that is the only form the usage log endpoint accepts. It is never written to the server's output or error messages.
+- `get_usage` returns only time, model, status, token counts, cost, duration, streaming flag and request ID. Other fields in the log are dropped.
 - `list_models` and `get_model_pricing` call only the public pricing endpoint and never send your key.
 - `chat` spends your balance. MCP clients ask for your approval before running tools unless you turn that off.
 
@@ -123,7 +126,7 @@ To check a build end to end against the live API through a real MCP client:
 ```bash
 npm run build
 npm run smoke                                            # catalog tools, no key
-OPENLUX_API_KEY=sk-... npm run smoke                     # + list_my_models, get_balance
+OPENLUX_API_KEY=sk-... npm run smoke                     # + list_my_models, get_balance, get_usage
 OPENLUX_API_KEY=sk-... npm run smoke -- --chat <model>   # + one short chat call (billed)
 ```
 

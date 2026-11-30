@@ -3,6 +3,7 @@ import { noKeyMessage, OpenLuxError } from './errors.js';
 import type {
   ApiModel,
   ChatCompletionRequest,
+  UsageLogPage,
   ChatCompletionResponse,
   PricingResponse,
   TokenUsage,
@@ -15,6 +16,8 @@ interface RequestOptions {
   /** Send the user's key as `Authorization: Bearer`. Never sent as x-api-key, which changes the response format. */
   auth?: boolean;
   body?: unknown;
+  /** Query string parameters. Never echoed into error messages (the usage log endpoint takes the key here). */
+  query?: Record<string, string>;
   timeoutMs?: number;
   maxBytes?: number;
 }
@@ -66,6 +69,34 @@ export class OpenLuxClient {
     if (resp.success === false || !resp.data) {
       throw new OpenLuxError('invalid_key', `The API key was rejected: ${resp.message || 'unknown error'}`);
     }
+    return resp.data;
+  }
+
+  /**
+   * One page of the key's own request log, newest first. This endpoint only accepts the key as the `key`
+   * query parameter (a Bearer header is ignored), so the key travels in the URL, over HTTPS only.
+   */
+  async getUsageLogs(params: { start: number; end: number; page: number; pageSize: number }): Promise<UsageLogPage> {
+    if (!this.config.apiKey) throw new OpenLuxError('no_key', noKeyMessage(this.config.siteUrl));
+    const resp = await this.request<{ success?: boolean; message?: string; data?: UsageLogPage }>('GET', '/api/log/token', {
+      query: {
+        key: this.config.apiKey,
+        start_timestamp: String(params.start),
+        end_timestamp: String(params.end),
+        page: String(params.page),
+        page_size: String(params.pageSize),
+      },
+    });
+    if (resp.success === false || !resp.data) {
+      if (/record not found/i.test(resp.message ?? '')) {
+        throw new OpenLuxError(
+          'invalid_key',
+          `The API key is invalid. Check OPENLUX_API_KEY or create a new key at ${this.config.siteUrl}/console/token`,
+        );
+      }
+      throw new OpenLuxError('http', `Usage log request failed: ${resp.message || 'unknown error'}`);
+    }
+    if (!Array.isArray(resp.data.items)) resp.data.items = [];
     return resp.data;
   }
 
@@ -131,7 +162,8 @@ export class OpenLuxClient {
     let resp: Response;
     let text: string;
     try {
-      resp = await this.fetchImpl(this.config.baseUrl + path, {
+      const qs = opts.query ? `?${new URLSearchParams(opts.query).toString()}` : '';
+      resp = await this.fetchImpl(this.config.baseUrl + path + qs, {
         method,
         headers,
         body: payload,
@@ -145,7 +177,8 @@ export class OpenLuxClient {
         throw new OpenLuxError('timeout', `Request to ${path} timed out after ${Math.round(timeoutMs / 1000)}s`);
       }
       const reason = err instanceof Error ? (err.cause instanceof Error ? err.cause.message : err.message) : String(err);
-      throw new OpenLuxError('network', `Could not reach ${this.config.baseUrl}: ${reason}`);
+      const safe = this.config.apiKey ? reason.split(this.config.apiKey).join('***') : reason;
+      throw new OpenLuxError('network', `Could not reach ${this.config.baseUrl}: ${safe}`);
     } finally {
       clearTimeout(timer);
     }

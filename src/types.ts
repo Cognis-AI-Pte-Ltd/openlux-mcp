@@ -89,3 +89,29 @@ export interface ChatCompletionResponse {
     total_tokens?: number;
   };
 }
+
+/** One entry of GET /api/log/token, limited to the fields this server reads. Everything else is dropped. */
+export interface UsageLogItem {
+  /** Unix seconds. */
+  created_at: number;
+  /** 2 = billed request, 5 = failed request, 6 = refund; other types are not request records. */
+  type: number;
+  model_name?: string;
+  /** Quota units (500,000 = $1). */
+  quota?: number;
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  /** Seconds. */
+  use_time?: number;
+  is_stream?: boolean;
+  /** JSON string; only request_id and cache_tokens are read from it. */
+  other?: string;
+}
+
+/** data of GET /api/log/token. */
+export interface UsageLogPage {
+  page?: number;
+  page_size?: number;
+  total?: number;
+  items: UsageLogItem[];
+}
