@@ -4,7 +4,7 @@
   "title": "OpenLux",
   "description": "Browse OpenLux models and prices, check your key balance, and call models with your own key.",
   "repository": {
-    "url": "https://github.com/Cognis-AI-Pte-Ltd/openlux-mcp",
+    "url": "https://github.com/Cognis-AI-Pte-Ltd/openlux-clix",
     "source": "github"
   },
   "websiteUrl": "https://www.openlux.ai",

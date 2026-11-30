@@ -1,7 +1,7 @@
 # OpenLux MCP Server
 
 [![npm](https://img.shields.io/npm/v/openlux-mcp.svg)](https://www.npmjs.com/package/openlux-mcp)
-[![CI](https://github.com/Cognis-AI-Pte-Ltd/openlux-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Cognis-AI-Pte-Ltd/openlux-mcp/actions/workflows/ci.yml)
+[![CI](https://github.com/Cognis-AI-Pte-Ltd/openlux-clix/actions/workflows/ci.yml/badge.svg)](https://github.com/Cognis-AI-Pte-Ltd/openlux-clix/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [中文说明](README.zh-CN.md)
