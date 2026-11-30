@@ -118,6 +118,15 @@ npm run inspect    # open the MCP Inspector against dist/index.js
 
 Tests use hand-written fixtures and never call the real API.
 
+To check a build end to end against the live API through a real MCP client:
+
+```bash
+npm run build
+npm run smoke                                            # catalog tools, no key
+OPENLUX_API_KEY=sk-... npm run smoke                     # + list_my_models, get_balance
+OPENLUX_API_KEY=sk-... npm run smoke -- --chat <model>   # + one short chat call (billed)
+```
+
 ## License
 
 [MIT](LICENSE) © Cognis AI Pte. Ltd.

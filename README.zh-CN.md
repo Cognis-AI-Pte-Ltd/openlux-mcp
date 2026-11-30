@@ -102,6 +102,15 @@ npm run inspect    # 用 MCP Inspector 调试 dist/index.js
 
 测试用的都是手写的假数据，不会调真实接口。
 
+用真实 MCP 客户端对线上接口做端到端检查：
+
+```bash
+npm run build
+npm run smoke                                            # 只测查模型和价格，不用 Key
+OPENLUX_API_KEY=sk-... npm run smoke                     # 再测 list_my_models、get_balance
+OPENLUX_API_KEY=sk-... npm run smoke -- --chat <模型名>   # 再调一次 chat（会扣一点费用）
+```
+
 ## 许可证
 
 [MIT](LICENSE) © Cognis AI Pte. Ltd.

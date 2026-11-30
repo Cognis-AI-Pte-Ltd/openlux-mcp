@@ -152,13 +152,18 @@ export function routeRatios(item: PricingItem, resp: PricingResponse): number[] 
   return [...ratios].sort((a, b) => a - b);
 }
 
+/** Drops floating-point noise (0.7999999999999998 → 0.8) while keeping more precision than any display needs. */
+export function roundPrice(value: number): number {
+  return Number(value.toPrecision(6));
+}
+
 function tokenPrices(item: PricingItem, ratio: number): TokenPrices {
-  const input = (item.model_ratio ?? 0) * USD_PER_1M_PER_RATIO * ratio;
-  const prices: TokenPrices = { input, output: input * (item.completion_ratio ?? 1) };
-  if (positive(item.cache_ratio)) prices.cacheRead = input * item.cache_ratio;
-  if (positive(item.cache_creation_ratio)) prices.cacheWrite = input * item.cache_creation_ratio;
-  if (positive(item.cache_creation_5m_ratio)) prices.cacheWrite5m = input * item.cache_creation_5m_ratio;
-  if (positive(item.cache_creation_1h_ratio)) prices.cacheWrite1h = input * item.cache_creation_1h_ratio;
+  const raw = (item.model_ratio ?? 0) * USD_PER_1M_PER_RATIO * ratio;
+  const prices: TokenPrices = { input: roundPrice(raw), output: roundPrice(raw * (item.completion_ratio ?? 1)) };
+  if (positive(item.cache_ratio)) prices.cacheRead = roundPrice(raw * item.cache_ratio);
+  if (positive(item.cache_creation_ratio)) prices.cacheWrite = roundPrice(raw * item.cache_creation_ratio);
+  if (positive(item.cache_creation_5m_ratio)) prices.cacheWrite5m = roundPrice(raw * item.cache_creation_5m_ratio);
+  if (positive(item.cache_creation_1h_ratio)) prices.cacheWrite1h = roundPrice(raw * item.cache_creation_1h_ratio);
   return prices;
 }
 
@@ -247,8 +252,8 @@ export function priceModel(
     }
   } else {
     const base = item.model_price ?? 0;
-    result.perCall = base * low;
-    if (levels > 1) result.range = { levels, perCall: { min: base * low, max: base * high } };
+    result.perCall = roundPrice(base * low);
+    if (levels > 1) result.range = { levels, perCall: { min: roundPrice(base * low), max: roundPrice(base * high) } };
   }
   return result;
 }
