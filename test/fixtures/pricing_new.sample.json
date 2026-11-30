@@ -1,0 +1,103 @@
+{
+  "success": true,
+  "data": [
+    {
+      "model_name": "demo-chat",
+      "quota_type": 0,
+      "model_ratio": 1.5,
+      "completion_ratio": 4,
+      "cache_ratio": 0.1,
+      "cache_creation_5m_ratio": 1.25,
+      "cache_creation_1h_ratio": 2,
+      "enable_groups": ["route-a", "route-c"],
+      "supported_endpoint_types": ["openai", "anthropic"],
+      "vendor_id": 1,
+      "model_type": "对话",
+      "description": "演示对话模型",
+      "translations": { "en": { "description": "Demo chat model" } }
+    },
+    {
+      "model_name": "demo-chat-pro",
+      "quota_type": 0,
+      "model_ratio": 5,
+      "completion_ratio": 5,
+      "enable_groups": ["route-b", "route-c"],
+      "supported_endpoint_types": ["openai"],
+      "vendor_id": 1,
+      "model_type": "对话"
+    },
+    {
+      "model_name": "demo-image-1",
+      "quota_type": 1,
+      "model_price": 0.04,
+      "enable_groups": ["route-b"],
+      "vendor_id": 2,
+      "model_type": "图像",
+      "translations": { "en": { "description": "Fast image model. Note that route-b does not support 4K. Great for drafts." } }
+    },
+    {
+      "model_name": "kling-demo-video",
+      "quota_type": 1,
+      "model_price": 0.01,
+      "enable_groups": ["route-a"],
+      "vendor_id": 2,
+      "model_type": "音视频"
+    },
+    {
+      "model_name": "demo-tts",
+      "quota_type": 0,
+      "model_ratio": 3,
+      "enable_groups": ["route-a"],
+      "vendor_id": 2,
+      "model_type": "音视频"
+    },
+    {
+      "model_name": "demo-nogroup",
+      "quota_type": 0,
+      "model_ratio": 0.5,
+      "completion_ratio": 2,
+      "enable_groups": ["route-missing"],
+      "vendor_id": 1,
+      "model_type": "对话"
+    },
+    {
+      "model_name": "demo-embed",
+      "quota_type": 0,
+      "model_ratio": 0.05,
+      "enable_groups": ["route-a"],
+      "vendor_id": 1,
+      "model_type": "检索"
+    },
+    {
+      "model_name": "gemini-omni-flash-demo",
+      "quota_type": 0,
+      "model_ratio": 1,
+      "enable_groups": ["route-a"],
+      "vendor_id": 1,
+      "model_type": "对话"
+    },
+    {
+      "model_name": "demo-video-size",
+      "quota_type": 3,
+      "model_price": 2,
+      "enable_groups": ["route-a"],
+      "vendor_id": 2,
+      "model_type": "音视频"
+    }
+  ],
+  "group_ratio": {
+    "route-a": 0.5,
+    "route-b": 1,
+    "route-c": 2
+  },
+  "group_model_ratio": {
+    "route-b": {
+      "demo-chat-pro": 0.25,
+      "demo-image*": 0.5
+    }
+  },
+  "vendors": [
+    { "id": 1, "name": "DemoAI" },
+    { "id": 2, "name": "PixelCo" }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Cognis-AI-Pte-Ltd/openlux-mcp",
+  "title": "OpenLux",
+  "description": "Browse OpenLux models and prices, check your key balance, and call models with your own key.",
+  "repository": {
+    "url": "https://github.com/Cognis-AI-Pte-Ltd/openlux-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://www.openlux.ai",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "openlux-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "OPENLUX_API_KEY",
+          "description": "Your OpenLux API key. Needed for chat, get_balance and list_my_models; catalog tools work without it.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "OPENLUX_BASE_URL",
+          "description": "API address (default https://api.openlux.ai)",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

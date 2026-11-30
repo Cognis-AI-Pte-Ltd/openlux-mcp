@@ -1,0 +1,70 @@
+{
+  "name": "openlux-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for OpenLux: browse models and prices, check your balance, and call models with your own API key from Claude Code, Cursor, Cline and other MCP clients.",
+  "mcpName": "io.github.Cognis-AI-Pte-Ltd/openlux-mcp",
+  "license": "MIT",
+  "author": "Cognis AI Pte. Ltd.",
+  "homepage": "https://github.com/Cognis-AI-Pte-Ltd/openlux-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cognis-AI-Pte-Ltd/openlux-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Cognis-AI-Pte-Ltd/openlux-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "openlux",
+    "llm",
+    "ai-gateway",
+    "llm-pricing",
+    "claude-code",
+    "cursor",
+    "cline"
+  ],
+  "type": "module",
+  "bin": {
+    "openlux-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/index.js",
+    "prepublishOnly": "npm run check"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}
