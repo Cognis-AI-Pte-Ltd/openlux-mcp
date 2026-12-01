@@ -61,6 +61,10 @@ Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 }
 ```
 
+To keep the key out of a project file you might commit, replace `env` with `"envFile": "/path/to/openlux.env"` (a file containing `OPENLUX_API_KEY=sk-your-key`).
+
+A server added to a project's `.cursor/mcp.json` starts disabled: open Cursor Settings → MCP, find `openlux` and turn it on. Cursor asks again whenever you change that entry.
+
 ### Cline
 
 Open Cline → MCP Servers → Configure, and add the same block to `cline_mcp_settings.json`:

@@ -57,6 +57,10 @@ claude mcp add openlux -e OPENLUX_API_KEY=sk-你的Key -- npx -y openlux-mcp
 }
 ```
 
+不想把 Key 写进可能会提交的项目文件，可以把 `env` 换成 `"envFile": "/path/to/openlux.env"`，文件里写一行 `OPENLUX_API_KEY=sk-你的Key`。
+
+加在项目 `.cursor/mcp.json` 里的服务默认是关着的：打开 Cursor 设置 → MCP，找到 `openlux` 打开它。之后改了这一段配置，要再打开一次。
+
 ### Cline
 
 打开 Cline → MCP Servers → Configure，在 `cline_mcp_settings.json` 里加上面同样的配置。
